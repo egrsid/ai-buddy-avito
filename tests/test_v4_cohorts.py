@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from scripts.seed_v4_cohorts import cohort_id
-from scripts.v4_cohorts import DATASET, setup, verify, write_clock
+from scripts.v4_cohorts import DATASET, advance_clock, setup, verify, write_clock
 
 
 def test_clock_is_atomic_explicit_and_never_rewinds(tmp_path):
@@ -70,3 +70,19 @@ def test_offline_overlay_is_chosen_by_cached_images(tmp_path, monkeypatch):
     command, _ = setup("ai-buddy-demo-v4-cohorts", tmp_path)
     assert not any(part.endswith("compose.offline.yaml") for part in command)
     assert all(args[:3] == ["docker", "image", "inspect"] for args in calls)
+
+
+def test_clock_advance_waits_for_old_session_to_expire(tmp_path, monkeypatch):
+    now = datetime(2026, 11, 21, tzinfo=UTC)
+    attempts = iter([False, False, True])
+    waited = []
+    monkeypatch.setattr("scripts.v4_cohorts.time.sleep", waited.append)
+
+    class Buddy:
+        def call(self, method, path, expected):
+            assert (method, path, expected) == ("GET", "/api/v2/auth/me", 401)
+            assert json.loads((tmp_path / "clock.json").read_text())["now"] == now.isoformat()
+            return next(attempts)
+
+    advance_clock(tmp_path, now, Buddy())
+    assert waited == [0.1, 0.1]

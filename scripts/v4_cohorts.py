@@ -9,6 +9,7 @@ import argparse
 import json
 import re
 import subprocess
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -43,6 +44,18 @@ def write_clock(directory: Path, at: datetime) -> None:
     )
     temporary.chmod(0o644)
     temporary.replace(target)
+
+
+def advance_clock(directory: Path, at: datetime, buddy: Actor) -> None:
+    write_clock(directory, at)
+    # Docker Desktop can briefly serve the old mounted file after an atomic replace.
+    # An eight-day jump must expire the current eight-hour session before we log in again.
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if buddy.call("GET", "/api/v2/auth/me", expected=401):
+            return
+        time.sleep(0.1)
+    raise ValueError("backend did not observe the advanced synthetic clock")
 
 
 def setup(project: str, directory: Path, offline: bool | None = None):
@@ -150,7 +163,7 @@ def populate(origin: str, directory: Path) -> dict:
             {"expected_revision": brief["revision"]},
         )
         report = mark_and_accept(origin, buddy, brief["id"], 1, 6, 1)
-        write_clock(directory, initial + timedelta(days=8))
+        advance_clock(directory, initial + timedelta(days=8), buddy)
         buddy.close()
         buddy = Actor(origin, "buddy-a")
         current = buddy.call("GET", f"/api/v3/task-briefs/{brief['id']}")
@@ -179,7 +192,7 @@ def populate(origin: str, directory: Path) -> dict:
             },
         )
         mark_and_accept(origin, buddy, brief["id"], 2, 2, 11)
-        write_clock(directory, initial + timedelta(days=16))
+        advance_clock(directory, initial + timedelta(days=16), buddy)
         buddy.close()
         buddy = Actor(origin, "buddy-a")
 
