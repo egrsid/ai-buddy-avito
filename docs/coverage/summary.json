@@ -1,8 +1,8 @@
 {
   "backend": {
-    "covered": 2975,
-    "total": 3594,
-    "percent": 82.7769
+    "covered": 3076,
+    "total": 3710,
+    "percent": 82.9111
   },
   "ai": {
     "covered": 3363,
@@ -15,8 +15,8 @@
     "percent": 98.0488
   },
   "frontend": {
-    "covered": 1811,
-    "total": 1889,
-    "percent": 95.8708
+    "covered": 1849,
+    "total": 1932,
+    "percent": 95.7039
   }
 }

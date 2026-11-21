@@ -5,6 +5,7 @@ import { LiveApprovalsPage, LiveRequestsPage } from './LiveAccessPages';
 
 const mocks = vi.hoisted(() => ({
   listAccessRequests: vi.fn(),
+  getGoal: vi.fn(),
   decideAccessRequest: vi.fn(),
 }));
 
@@ -17,13 +18,26 @@ describe('LiveRequestsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.listAccessRequests.mockResolvedValue(accessRequests);
+    mocks.getGoal.mockResolvedValue({ steps: [] });
   });
 
   it('data: список заявок', async () => {
     render(<LiveRequestsPage />);
     expect((await screen.findAllByText('db-team-a-test')).length).toBeGreaterThan(0);
     expect(screen.getByText('Отправлена')).toBeInTheDocument();
-    expect(screen.getAllByText(/одобрена, но доступ ещё не подтверждён/).length).toBeGreaterThan(0);
+    for (const link of screen.getAllByRole('link', {name: 'Проверить доступ в IAM'})) expect(link).toHaveAttribute('href', `#/onboarding/${approved.goal_id}/steps/${approved.step_id}`);
+  });
+
+  it.each(['blocked', 'verified'] as const)('при выданном grant учитывает состояние шага %s', async status => {
+    mocks.listAccessRequests.mockResolvedValue([{ ...approved, grant_state: 'present' }]);
+    mocks.getGoal.mockResolvedValue({ steps: [
+      { id: approved.step_id, status },
+      { id: 'check_connection', status: status === 'verified' ? 'ready' : 'unverified' },
+    ] });
+    render(<LiveRequestsPage />);
+    const verified = status === 'verified';
+    expect(await screen.findByRole('link', { name: verified ? 'Проверить подключение к БД' : 'Проверить доступ в IAM' }))
+      .toHaveAttribute('href', `#/onboarding/${approved.goal_id}/steps/${verified ? 'check_connection' : approved.step_id}`);
   });
 
   it('empty: заявок нет', async () => {
@@ -101,15 +115,9 @@ describe('LiveApprovalsPage', () => {
       { ...approved, id: 'r-no', status: 'rejected', grant_state: 'absent' },
     ]);
     render(<LiveApprovalsPage />);
-    expect(await screen.findByText(/Доступ выдан \(IAM подтвердил\), шаг стажёра засчитан/)).toBeInTheDocument();
-    expect(screen.getByText(/IAM ещё не подтвердил доступ/)).toBeInTheDocument();
+    expect(await screen.findByText(/IAM подтвердил выдачу доступа/)).toBeInTheDocument();
+    expect(screen.getByText(/IAM ещё не подтвердил выдачу доступа/)).toBeInTheDocument();
     expect(screen.getByText(/Отклонено\. Стажёр увидит решение/)).toBeInTheDocument();
-  });
-
-  it('стажёр видит, что доступ выдан и шаг засчитан', async () => {
-    mocks.listAccessRequests.mockResolvedValue([{ ...approved, grant_state: 'present' }]);
-    render(<LiveRequestsPage />);
-    expect(await screen.findByText(/шаг «Проверить доступ» засчитан автоматически/)).toBeInTheDocument();
   });
 
   it('empty: нет заявок', async () => {

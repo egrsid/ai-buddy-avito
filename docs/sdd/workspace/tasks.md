@@ -16,6 +16,10 @@
 | Состояние панели и роли | [LivePages.test.tsx](../../../frontend/src/v4/LivePages.test.tsx) | route list/user choice tests |
 | 390px, Enter и реальные API | [v4-browser-live.spec.ts](../../../frontend/e2e/v4-browser-live.spec.ts) | workspace and evidence browser scenario |
 
+| Сдача и утверждение версии ТЗ | [submissions_test.go](../../../backend/internal/api/submissions_test.go) | Pending review, revoke, повторная сдача и архив |
+| Договор Go и React | [submission-cases.json](../../../frontend/src/contracts/submission-cases.json) | Общие примеры для JSON Schema и Zod |
+| Переход из заявки и сохранность решения | [work-submission.spec.ts](../../../frontend/e2e/work-submission.spec.ts) | Браузерный переход, смена версии после решения и рестарт при заданном DEMO_PROJECT |
+
 Команды запуска: [автоматические тесты](../../testing.md).
 Ручное воспроизведение: [сценарии](../../verification.md).
 Реальные provider calls, fake-provider tests и синтетическая история учитываются отдельно.

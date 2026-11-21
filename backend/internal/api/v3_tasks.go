@@ -450,6 +450,15 @@ func adoptVersion(q *request) (response, error) {
 	if !published {
 		return response{}, fail(409, "VERSION_CONFLICT")
 	}
+	if a["permitted_template_id"] != nil {
+		last, err := q.latestSubmission(a)
+		if err != nil {
+			return response{}, err
+		}
+		if last["status"] == "submitted" {
+			return q.versionConflict("brief_version", "SUBMISSION_PENDING"), nil
+		}
+	}
 	// Only the pinned text changes: goals, evidence and permissions are untouched.
 	if e = q.exec("UPDATE app.task_assignments SET brief_version=$2,revision=revision+1,updated_at=$3 WHERE id=$1", a["id"], target, q.s.Now()); e != nil {
 		return response{}, e

@@ -1,6 +1,7 @@
+import { SubmissionPanel } from '../components/SubmissionPanel';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, HelpCircle, RefreshCw } from 'lucide-react';
-import { userMessage } from '../lib/api';
+import { ApiError, userMessage } from '../lib/api';
 import { useLiveData } from '../lib/live';
 import { href } from '../lib/router';
 import type { FrictionReasonT, TaskAssignmentT, TaskBriefVersionT } from '../lib/v3';
@@ -77,8 +78,12 @@ export function InternTaskDetailPage({ id }: { id: string }) {
     try {
       setCurrent(await adoptVersion(t.id, t.latest_published_version, t.revision));
     } catch (e) {
-      setNotice(userMessage(e, 'Не удалось перейти на новую версию.'));
-      task.refetch();
+      if (e instanceof ApiError && e.fields?.some(field => field.code === 'SUBMISSION_PENDING')) {
+        setNotice('Работа у наставника на проверке. Перейти на новую версию можно после решения наставника.');
+      } else {
+        setNotice(userMessage(e, 'Не удалось перейти на новую версию.'));
+        task.refetch();
+      }
     } finally {
       setBusy(false);
     }
@@ -136,6 +141,8 @@ export function InternTaskDetailPage({ id }: { id: string }) {
             onAsk={() => { setContactSection(section.id); setAskTick(v => v + 1); }}
           />
         ))}
+        {t.db_route_enabled && <SubmissionPanel key={`${t.id}:${t.brief_version}`} assignmentId={t.id}
+          version={t.brief_version} archived={t.brief_state === 'archived'} />}
         <div ref={contactRef} tabIndex={-1} className="rounded-2xl focus:outline-2 focus:outline-primary" aria-label="Связь с наставником"><MentorContactCard
           initiallyOpen={askTick > 0}
           key={`${contactSection ?? 'task'}:${askTick}`}

@@ -68,6 +68,14 @@ type problem struct {
 	code   string
 }
 
+// A submission conflict may need to commit an IAM invalidation before responding.
+func (q *request) versionConflict(field, reason string) response {
+	return response{409, Object{"error": Object{
+		"code": "VERSION_CONFLICT", "message": "VERSION_CONFLICT", "request_id": q.requestID,
+		"fields": []Object{{"name": field, "code": reason}},
+	}}, "common/Error"}
+}
+
 func (p problem) Error() string           { return p.code }
 func fail(status int, code string) error  { return problem{status, code} }
 func out(def string, v any) response      { return response{200, v, "public/" + def} }
@@ -361,7 +369,11 @@ func (s *Server) route(mux *http.ServeMux, pattern, definition string, role stri
 			return
 		}
 		if idempotent && replay == nil {
-			_, e = q.tx.Exec(q.Context, "UPDATE app.idempotency_keys SET response_status=$4,response=$5::jsonb WHERE user_id=$1 AND route=$2 AND key=$3", q.user["id"], r.URL.Path, r.Header.Get("Idempotency-Key"), result.status, string(encode(result.body)))
+			if result.status >= 400 {
+				e = q.exec("DELETE FROM app.idempotency_keys WHERE user_id=$1 AND route=$2 AND key=$3", q.user["id"], r.URL.Path, r.Header.Get("Idempotency-Key"))
+			} else {
+				e = q.exec("UPDATE app.idempotency_keys SET response_status=$4,response=$5::jsonb WHERE user_id=$1 AND route=$2 AND key=$3", q.user["id"], r.URL.Path, r.Header.Get("Idempotency-Key"), result.status, string(encode(result.body)))
+			}
 		}
 		if e == nil {
 			e = q.tx.Commit(q.Context)
@@ -460,7 +472,7 @@ func normalizeTimes(v any) {
 	case map[string]any:
 		for k, value := range x {
 			switch k {
-			case "created_at", "updated_at", "observed_at", "received_at", "invalidated_at", "expires_at", "resolved_at", "published_at", "last_seen", "last_seen_at", "first_seen", "started_at", "ended_at", "as_of", "unlinked_at", "from_a", "to_a", "from_b", "to_b":
+			case "created_at", "updated_at", "submitted_at", "reviewed_at", "observed_at", "received_at", "invalidated_at", "expires_at", "resolved_at", "published_at", "last_seen", "last_seen_at", "first_seen", "started_at", "ended_at", "as_of", "unlinked_at", "from_a", "to_a", "from_b", "to_b":
 				if parsed, e := time.Parse(time.RFC3339Nano, str(value)); e == nil {
 					x[k] = stamp(parsed)
 				}
