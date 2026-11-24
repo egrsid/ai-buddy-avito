@@ -3,7 +3,7 @@
 **Проект:** Avito AI-buddy — Hack&Change 2026  
 **Версия:** 2.1 · TL scope correction
 **Дата:** 12 ноября 2026  
-**Статус:** AI implementation reference; продуктовые требования — Product Spec v2
+**Статус:** историческая версия стратегии для Product Spec v2
 **Рекомендуемый путь:** `docs/AI_ENGINEERING_STRATEGY.md`
 
 ---
@@ -24,11 +24,11 @@
 
 Документ предназначен для реализации проекта, а не для презентации исследования.
 
-### Источники решений
+### Документация текущей реализации
 
-1. [Product Spec v2](product/specification.md) и [replanning brief](../CODEX_PROJECT_REPLAN.md) — утверждённый scope Engineering Onboarding & Feedback Loop.
-2. [Architecture](../ARCHITECTURE.md), [AI design](architecture/ai-design.md), [AI integration policy](architecture/ai-integration-policy.md) — границы и протоколы.
-3. [Восемь SDD](features/README.md), [backlog](team/backlog.md) и [AI handoff](team/assignments/ai-engineer.md) — задачи, владельцы и приёмка.
+1. [Требования кейса](requirements.md) — границы инженерной адаптации и обратной связи.
+2. [Архитектура](../ARCHITECTURE.md) и [дизайн AI-помощника](sdd/assistant/design.md) — границы и протоколы.
+3. [Спецификации SDD](sdd/README.md) и [проверки AI-помощника](sdd/assistant/tasks.md) — реализованное поведение и приёмка.
 
 Прежняя ссылка на `AVITO_AI_BUDDY_PRODUCT_SPEC.md` удалена: такого файла в репозитории нет.
 Упомянутые в исходной редакции `Авито_кейс.pdf`, `Avito AI deep research.docx`,
@@ -80,7 +80,7 @@ Avito AI-buddy не должен быть автономным AI-агентом
 Ни RAG, ни отправленная заявка сами по себе не завершают P0.
 
 Обозначения S1–S4 ниже — локальные названия частей этого пути, не возврат старого
-scope из четырёх независимых сценариев. Критерии задаёт [Product Spec §4–8](product/specification.md).
+scope из четырёх независимых сценариев. Критерии поставки описаны в [требованиях кейса](requirements.md).
 
 **S1. Context-aware documentation assistant**
 
@@ -138,7 +138,7 @@ Go проверяет пересечение ACL intern/buddy, показыва�
 
 Четыре P0-роли: intern, buddy, access_approver, documentation_owner; HR вне MVP.
 Intern-c команды B, другой ресурс и restricted documents проверяют отрицательные ACL.
-[Reverse Onboarding SDD](features/reverse-onboarding/spec.md), [demo A/B/C](product/demo.md).
+[Спецификация обратной связи](sdd/feedback/spec.md), [сценарии проверки](verification.md).
 
 ### Вне обязательного MVP
 
@@ -683,7 +683,7 @@ Second distinct intern -> one candidate -> documentation owner review
 ### 11.2. Структура черновика
 
 Использовать `create_access_request` с `resource_id`, `requested_role`, `reason` и
-`additional_fields:{}` из [v2 API](architecture/api-contracts.md) и
+`additional_fields:{}` из [контрактов API v2](../contracts/v2) и
 [AI schema](../contracts/v2/ai.schema.json). Actor подставляет Go из сессии.
 Не вводить отдельный `request_repository_access` или параллельный DTO по этому документу.
 
@@ -899,11 +899,10 @@ Grouping/dedup/review проверяет Backend; AI проверяет свои
 
 ## 15. План работ AI Engineer
 
-Единственный актуальный план — [backlog](team/backlog.md), порядок и каталог владельца —
-[AI handoff](team/assignments/ai-engineer.md). Старый phase-план с обязательным live LLM
-заменён таблицей ниже; он не создаёт параллельных задач. Сначала проверить поставленное:
-[review 3f955322](team/ai-review-2026-11-12.md) уже фиксирует offline HTTP/SSE/ACL/diagnostics,
-184 tests и 29 evals. Это не DONE полного P0; AI-R1–R4 остаются отдельным открытым review.
+Таблица ниже сохраняет план работ на 12 ноября 2026 года. На тот момент ревью
+коммита `3f955322` зафиксировало offline HTTP/SSE/ACL/diagnostics, 184 теста и
+29 evals, а вопросы AI-R1–R4 оставались открытыми. Текущие проверки перечислены
+в [SDD AI-помощника](sdd/assistant/tasks.md).
 
 | Приоритет / ID | Работа AI Engineer | Приёмка / передача |
 |---|---|---|
